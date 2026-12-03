@@ -5,6 +5,7 @@
   --paper-alt: #f2f0ed;
   --surface: #ffffff;
   --line: #cebdad;
+  --list-line: #ded6cd;
   --section-line: #e5e2de;
   --thumbnail-bg: #f0ece7;
   --text: #333333;
@@ -482,7 +483,7 @@ span.ext-link {
 }
 
 .research-entry + .research-entry {
-  border-top: 2px solid var(--line);
+  border-top: 1px dotted var(--list-line);
 }
 
 .research-entry:first-child {
@@ -562,7 +563,7 @@ span.ext-link {
 }
 
 .honor-card {
-  border-bottom: 2px solid var(--line);
+  border-bottom: 1px dotted var(--list-line);
   padding-bottom: 1rem;
 }
 
