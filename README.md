@@ -44,5 +44,5 @@ Research portfolio website (static HTML/CSS/JS) for GitHub Pages.
 ## Notes
 
 - Admin page has been removed. Content is maintained directly via `data/portfolio.json`.
-- External links in hero section are icon buttons (CV, ORCID, Google Scholar, LinkedIn).
+- The hero displays the email address alongside text links for CV, ORCID, Google Scholar, and LinkedIn.
 - Mobile layout is optimized for 390px-class screens.

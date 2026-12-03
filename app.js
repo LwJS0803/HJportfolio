@@ -193,16 +193,6 @@ function make(tag, className, text) {
   return node;
 }
 
-function linkIconSvg(key) {
-  const icons = {
-    cv: '<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm6 1.5V9h4.5"/><path fill="currentColor" d="M8 12h8v1.5H8zM8 15h8v1.5H8zM8 18h6v1.5H8z"/></svg>',
-    orcid: '<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><path fill="currentColor" d="M8.2 11.2h1.6v5.6H8.2zM11.3 11.2h2.8a2.6 2.6 0 1 1 0 5.2h-2.8zm1.6 1.4v2.4h1.1a1.2 1.2 0 0 0 0-2.4z"/></svg>',
-    scholar: '<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 3 10 5-10 5L2 8z"/><path fill="currentColor" d="M6 11.4V15c0 2.6 2.7 4 6 4s6-1.4 6-4v-3.6l-6 3z"/></svg>',
-    linkedin: '<svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.4 8.2a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6M4.8 9.5H8v9.7H4.8zm5.2 0H13v1.3h.1c.4-.8 1.4-1.6 2.9-1.6 3.1 0 3.7 2 3.7 4.7v5.3h-3.2v-4.7c0-1.1 0-2.6-1.6-2.6s-1.9 1.2-1.9 2.5v4.8H10z"/></svg>'
-  };
-  return icons[key] || "";
-}
-
 function appendHighlightedAuthorText(node, text) {
   const source = String(text || "");
   const pattern = /Jang,\s*H\./g;
@@ -292,29 +282,25 @@ function renderProfile(profile) {
 
   const areaRoot = clearAndGet("area-list");
   const areas = Array.isArray(profile.areaOfInterest) ? profile.areaOfInterest : [];
-  if (!areas.length) {
-    areaRoot.appendChild(make("span", "area-chip", "Area of Interest not set"));
-  } else {
-    areas.forEach((item) => areaRoot.appendChild(make("span", "area-chip", safeText(item))));
-  }
+  areaRoot.closest(".hero-interests").hidden = !areas.length;
+  areas.forEach((item) => areaRoot.appendChild(make("li", "", safeText(item))));
 
   const links = profile.links || {};
   const linkRoot = clearAndGet("profile-links");
   const defs = [
-    ["cv", "CV", links.cv],
-    ["orcid", "ORCID", links.orcid],
-    ["scholar", "Google Scholar", links.scholar],
-    ["linkedin", "LinkedIn", links.linkedin]
+    ["CV", links.cv],
+    ["ORCID", links.orcid],
+    ["Google Scholar", links.scholar],
+    ["LinkedIn", links.linkedin]
   ];
 
-  defs.forEach(([key, label, href]) => {
+  defs.forEach(([label, href]) => {
     const normalized = normalizeLink(href);
-    const node = document.createElement(normalized ? "a" : "span");
-    node.className = normalized ? "ext-link" : "ext-link is-disabled";
-    node.setAttribute("aria-label", label);
-    node.setAttribute("title", label);
-    node.innerHTML = `${linkIconSvg(key)}<span class="visually-hidden">${label}</span>`;
+    const node = make(normalized ? "a" : "span", "ext-link", label);
     if (normalized) {
+      const arrow = make("span", "ext-arrow", "↗");
+      arrow.setAttribute("aria-hidden", "true");
+      node.appendChild(arrow);
       node.href = normalized;
       node.target = "_blank";
       node.rel = "noreferrer";
@@ -343,6 +329,13 @@ function renderNews(items) {
   });
 }
 
+function educationEndLabel(period) {
+  const value = safeText(period, "");
+  if (/(?:[-–—]|\bpresent)\s*$/i.test(value)) return "Present";
+  const years = value.match(/\d{4}/g);
+  return years ? years[years.length - 1] : value;
+}
+
 function renderEducation(items) {
   const root = clearAndGet("education-list");
   const rows = sortByYearDesc(items, "period");
@@ -350,7 +343,11 @@ function renderEducation(items) {
 
   rows.forEach((item) => {
     const li = make("li", "edu-card");
-    li.appendChild(make("h3", "edu-degree", safeText(item.degree)));
+    const head = make("div", "entry-heading");
+    head.appendChild(make("h3", "edu-degree", safeText(item.degree)));
+    const endLabel = educationEndLabel(item.period);
+    if (endLabel) head.appendChild(make("span", "entry-date", endLabel));
+    li.appendChild(head);
     if (String(item.major || "").trim()) {
       li.appendChild(make("p", "edu-major", safeText(item.major)));
     }
@@ -360,34 +357,23 @@ function renderEducation(items) {
   });
 }
 
-function renderResearch(rootId, items, dateGetter, noteGetter, awardGetter, emptyText, cardClass = "") {
+function renderResearch(rootId, items, dateGetter, noteGetter, linkLabel, emptyText) {
   const root = clearAndGet(rootId);
   if (!items.length) return appendFallback(root, emptyText);
 
   items.forEach((item) => {
-    const card = make("article", ["research-card", cardClass].filter(Boolean).join(" "));
+    const card = make("article", "research-entry");
     const media = createCardImage(item.image, item.title || "research image");
-    if (media) {
-      card.appendChild(media);
-    } else {
-      card.classList.add("no-thumb");
-    }
+    if (media) card.appendChild(media);
 
     const content = make("div", "research-content");
-    const head = make("div", "research-head");
+    const head = make("div", "entry-heading");
     head.appendChild(make("h3", "", safeText(item.title)));
-    const chips = make("div", "meta-chips");
-    chips.appendChild(make("span", "date-chip", dateGetter(item)));
-    head.appendChild(chips);
+    head.appendChild(make("span", "entry-date", dateGetter(item)));
     content.appendChild(head);
 
-    const awardText = String(awardGetter(item) || "").trim();
-    if (awardText) {
-      const award = make("span", "award-chip award-under-title", awardText);
-      award.title = awardText;
-      award.setAttribute("aria-label", awardText);
-      content.appendChild(award);
-    }
+    const awardText = safeText(item.award, "");
+    if (awardText) content.appendChild(make("p", "research-award", awardText));
 
     const citationRaw = String(item.citation || "").trim();
     if (citationRaw) {
@@ -395,28 +381,23 @@ function renderResearch(rootId, items, dateGetter, noteGetter, awardGetter, empt
       appendHighlightedAuthorText(p, citationRaw);
       content.appendChild(p);
     } else {
-      const fallback = [safeText(item.authors, ""), safeText(item.venue, ""), safeText(noteGetter(item), "")]
-        .filter(Boolean)
-        .join("\n");
-      if (fallback) {
-        const p = make("p", "research-citation");
-        appendHighlightedAuthorText(p, fallback);
-        content.appendChild(p);
+      if (item.authors) {
+        const authors = make("p", "research-citation");
+        appendHighlightedAuthorText(authors, item.authors);
+        content.appendChild(authors);
       }
+      if (item.venue) content.appendChild(make("p", "research-venue", item.venue));
+      const note = safeText(noteGetter(item), "");
+      if (note) content.appendChild(make("p", "research-note", note));
     }
 
     const link = normalizeLink(item.link);
-    const hasFooter = Boolean(link);
-    if (hasFooter) {
-      const footer = make("div", "research-footer");
-      if (link) {
-        const a = make("a", "research-link", "View");
-        a.href = link;
-        a.target = "_blank";
-        a.rel = "noreferrer";
-        footer.appendChild(a);
-      }
-      content.appendChild(footer);
+    if (link) {
+      const a = make("a", "research-link", linkLabel);
+      a.href = link;
+      a.target = "_blank";
+      a.rel = "noreferrer";
+      content.appendChild(a);
     }
 
     card.appendChild(content);
@@ -431,9 +412,8 @@ function renderPublications(items) {
     rows,
     (item) => safeText(item.year, "Date TBD"),
     (item) => item.details,
-    (item) => item.award,
-    "No publication entries yet.",
-    "publication-card"
+    "View paper",
+    "No publication entries yet."
   );
 }
 
@@ -444,9 +424,8 @@ function renderConferences(items) {
     rows,
     (item) => formatConferenceDate(item.month, item.year),
     (item) => item.notes,
-    (item) => item.award,
-    "No conference entries yet.",
-    "conference-card"
+    "View",
+    "No conference entries yet."
   );
 }
 
@@ -463,9 +442,9 @@ function renderHonors(items) {
     const viewTitle = split ? split[2] : rawTitle;
 
     const li = make("li", "honor-card");
-    const head = make("div", "honor-head");
+    const head = make("div", "entry-heading");
     head.appendChild(make("h3", "honor-title", safeText(viewTitle)));
-    head.appendChild(make("span", "date-chip honor-year", safeText(viewYear, "Date TBD")));
+    head.appendChild(make("span", "entry-date", safeText(viewYear, "Date TBD")));
     li.appendChild(head);
     li.appendChild(make("p", "honor-org", safeText(item.organization, "")));
     li.appendChild(make("p", "honor-note", safeText(item.details, "")));
