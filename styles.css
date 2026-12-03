@@ -5,7 +5,7 @@
   --paper-alt: #f2f0ed;
   --surface: #ffffff;
   --line: #cebdad;
-  --list-line: #ded6cd;
+  --list-line: #cec2b5;
   --section-line: #e5e2de;
   --thumbnail-bg: #f0ece7;
   --text: #333333;
@@ -482,8 +482,10 @@ span.ext-link {
   padding-block: 1.35rem;
 }
 
-.research-entry + .research-entry {
-  border-top: 1px dotted var(--list-line);
+.research-entry + .research-entry,
+.honor-card {
+  background: radial-gradient(circle at 0.75px 1px, var(--list-line) 0.4px, transparent 0.78px)
+    left top / 3px 2px repeat-x;
 }
 
 .research-entry:first-child {
@@ -563,7 +565,7 @@ span.ext-link {
 }
 
 .honor-card {
-  border-bottom: 1px dotted var(--list-line);
+  background-position: left bottom;
   padding-bottom: 1rem;
 }
 
