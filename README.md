@@ -10,7 +10,6 @@ Research portfolio website (static HTML/CSS/JS) for GitHub Pages.
 
 - Vanilla HTML, CSS, JavaScript
 - Data-driven rendering from `data/portfolio.json`
-- No backend
 
 ## Project Structure
 
